@@ -190,6 +190,8 @@ describe('heading rename by typing', function () {
 		await fresh({});
 		await browser.executeObsidianCommand('heading-link-sync:find-broken-links');
 		await browser.waitUntil(async () => (await lastNotice()).toLowerCase().includes('pro feature'), { timeout: 5000 });
+		const ctaUrl = await browser.execute(() => document.querySelector<HTMLElement>('.notice .hls-pro-cta')?.getAttribute('data-pro-url') ?? '');
+		expect(ctaUrl).toBe('https://notemods.com/pro/go?p=heading-link-sync&s=broken-report');
 	});
 });
 
@@ -229,11 +231,15 @@ describe('Pro', function () {
 		expect(r.links).toBe(42);
 	});
 
-	it('the broken link report fixes links with a close heading or block ID', async function () {
+	it('the broken link report previews and fixes links with a close heading or block ID', async function () {
 		await fresh({}, true);
 		await browser.executeObsidianCommand('heading-link-sync:find-broken-links');
 		await browser.$('.hls-preview').waitForDisplayed({ timeout: 5000 });
 		expect(await browser.$('.hls-preview').getText()).toContain('4 broken links, 3 with a suggested fix.');
+		await browser.$('.hls-preview .hls-preview-toggle').click();
+		const previewText = await browser.$('.hls-preview .hls-fix-preview:not(.is-hidden)').getText();
+		expect(previewText).toContain('Fix preview:');
+		expect(previewText).toContain('→');
 		await browser.$('button=Fix all with a suggestion').click();
 		await browser.pause(1000);
 		const text = await obsidianPage.read('Reading list.md');

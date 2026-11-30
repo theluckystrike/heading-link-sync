@@ -50,9 +50,9 @@ Links in tables keep their escaped pipe. Links in fenced code, inline code and m
 
 A number beside a heading or block ID shows how many links point to it. The count includes wikilinks, Markdown links, embeds, property links and links inside the same note. Counts are per link. Unreferenced text has no number.
 
-Counts refresh after Obsidian indexes edits, renames or deletions. Old line positions clear while you type. A nested path counts for its last heading. A plain link to a duplicate heading counts for the first match, as it does in Obsidian. Broken subpaths and links from excluded folders do not count. Counts are free, including those for Markdown links and block IDs.
+Counts refresh after Obsidian indexes edits, renames or deletions. A nested path counts for its last heading, and a plain link to a duplicate heading counts for the first match. Broken subpaths and excluded folders do not count. All counts are free.
 
-Select a count to open its source list. Each row shows the source note and line, or a property label. Select the note button to open that source. The list uses the current app index. It shows up to 500 links and gives the number not shown. This action is free. For keyboard access, use "Show links to this heading or block" on its line.
+Select a count to open its source list (up to 500 links from the current index) and jump to any source note. You can also run "Show links to this heading or block" from the keyboard.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/heading-link-sync/HEAD/docs/reference-list.png" alt="A list of source notes for a heading reference count" width="720">
 
@@ -86,7 +86,7 @@ The list shows the first 500 changes. If there are more, a line above the button
 
 <img src="https://raw.githubusercontent.com/theluckystrike/heading-link-sync/HEAD/docs/broken-links.png" alt="A report of broken heading and block links, each with the closest heading and a Fix button" width="720">
 
-The command "Find broken heading and block links" lists links whose note exists but whose heading or block ID does not. It shows up to 500. For each one it suggests the closest heading or block ID in that note. Select Fix for one link, or "Fix all with a suggestion" for the listed links.
+The command "Find broken heading and block links" lists links whose note exists but whose heading or block ID does not. It shows up to 500. For each one it suggests the closest heading or block ID in that note. Select Preview to inspect the exact link before and after, then select Fix for one link, Apply selected for checked links, or "Fix all with a suggestion" for the listed links. You can undo applied fixes with "Undo the last link update".
 
 ## Install
 
@@ -108,7 +108,7 @@ The plugin acts on edits that you make in the editor. It ignores sync and git ch
 
 To enable Pro:
 
-1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike?frequency=one-time&metadata_source=heading-link-sync) with $5 a month, or $15 once.
+1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=heading-link-sync) with $5 a month, or $15 once.
 2. Open the settings of Heading Link Sync and select "Sign in with GitHub".
 3. Paste the code at github.com/login/device and approve.
 
@@ -141,7 +141,7 @@ It reads the edited note and its linking notes, and writes only the changed part
 
 ### What happens with two headings of the same text?
 
-A plain link goes to the first heading. If you rename the second heading, only nested links that point to it change. If a rename would send an old link to a different heading, the plugin adds the parent heading to the link, for example `[[Note#Part B#Notes]]`. If no such path exists, it leaves the link alone and says so.
+A plain link goes to the first heading. Renaming a second heading updates only nested links to it. If a rename would redirect an old link, the plugin adds the parent heading (such as `[[Note#Part B#Notes]]`), or skips it and notifies you.
 
 ### What does it leave alone?
 
@@ -153,7 +153,7 @@ The core features are free. Pro features need a GitHub Sponsors sponsorship of t
 
 [One payment turns on Pro in every NoteMods plugin](https://notemods.com/pro/).
 
-GitHub handles the payment. Sponsor at https://github.com/sponsors/theluckystrike?frequency=one-time&metadata_source=heading-link-sync. You need no account for the free features. Pro needs the GitHub account that sponsors.
+GitHub handles the payment. Sponsor at https://notemods.com/pro/go?p=heading-link-sync&s=readme. You need no account for the free features. Pro needs the GitHub account that sponsors.
 
 Until you select "Sign in with GitHub" in the settings, Heading Link Sync makes no network requests. Sign in uses the GitHub device flow. Heading Link Sync sends its public client ID and the scope `read:user` to `https://github.com/login/device/code` and shows you a code. While you enter the code at https://github.com/login/device, it asks `https://github.com/login/oauth/access_token` every few seconds to check the sign-in status. The scope permits profile reads only. GitHub needs this access to show the sponsorship tier. It grants no repository scope and no write access.
 

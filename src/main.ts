@@ -1,11 +1,11 @@
 import { Notice, Plugin, type TFile } from 'obsidian';
 import type { SponsorsManager } from './license/index';
-import { createGitHubSponsors, guardSponsorsPro } from './license/github-obsidian';
+import { createGitHubSponsors } from './license/github-obsidian';
 import { diffBlocks, diffHeadings, headingKey, type Skip } from './links';
 import { AskModal, BrokenModal, countText, PreviewModal } from './modals';
-import { bindPro, isPro, onProChange, SPONSORS } from './pro';
+import { bindPro, isPro, onProChange, proGoUrl, showUpgradeNotice, SPONSORS } from './pro';
 import { DEFAULT_SETTINGS, excludedList, HeadingLinkSyncSettingTab, isExcluded, normalizeSettings, type HeadingLinkSyncSettings } from './settings';
-import { applyPlans, findBroken, fixBroken, planVault, undoApplied, type AppliedFile, type FilePlan, type SyncRequest } from './sync';
+import { applyPlans, findBroken, fixBrokenWithUndo, planVault, undoApplied, type AppliedFile, type FilePlan, type SyncRequest } from './sync';
 import { HeadingWatcher, type Snapshot } from './watch';
 import { referenceGutter } from './reference-gutter';
 import { ReferenceModal } from './reference-modal';
@@ -97,7 +97,13 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 		this.addCommand({
 			id: 'find-broken-links',
 			name: 'Find broken heading and block links',
-			callback: guardSponsorsPro(pro, () => this.openBrokenReport()),
+			callback: () => {
+				if (!isPro()) {
+					showUpgradeNotice('Broken heading link report is a Pro feature.', 'broken-report');
+					return;
+				}
+				this.openBrokenReport();
+			},
 		});
 	}
 
@@ -155,7 +161,7 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 		const count = plans.reduce((n, p) => n + p.edits.length, 0);
 		if (count === 0) {
 			this.lastResult = { links: 0, notes: 0, skipped };
-			if (skipped.length) new Notice(skipText(skipped), NOTICE_MS);
+			if (skipped.length) this.showSkipNotice(skipped);
 			return;
 		}
 		if (this.settings.mode === 'ask') {
@@ -198,13 +204,34 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 		new Notice(undoText(restored, failed), failed.length ? NOTICE_MS : undefined);
 	}
 
-	/** Pro: the broken link report. The command guards it with guardSponsorsPro. */
+	private showSkipNotice(skipped: readonly Skip[]): void {
+		const text = skipText(skipped);
+		const hasProSkip = !isPro() && skipped.some((s) => s.reason === 'pro-markdown' || s.reason === 'pro-block');
+		if (!hasProSkip) {
+			new Notice(text, NOTICE_MS);
+			return;
+		}
+		const url = proGoUrl('skip-notice');
+		const frag = createFragment((f) => {
+			f.createSpan({ text });
+			const btn = f.createDiv().createEl('button', { text: 'Get Pro', cls: 'mod-cta hls-pro-cta', attr: { 'data-pro-url': url } });
+			btn.addEventListener('click', () => window.open(url, '_blank', 'noopener'));
+		});
+		new Notice(frag, NOTICE_MS);
+	}
+
+	/** Pro: the broken link report with one-click fix preview, apply and undo. */
 	openBrokenReport(): void {
 		const items = findBroken(this.app, excludedList(this.settings));
 		new BrokenModal(
 			this.app,
 			items,
-			(b) => fixBroken(this.app, b),
+			async (b) => {
+				const applied = await fixBrokenWithUndo(this.app, b);
+				if (!applied) return false;
+				this.lastApplied = [...this.lastApplied, applied];
+				return true;
+			},
 			(b) => void this.app.workspace.getLeaf(false).openFile(b.source, { eState: { line: Math.max(0, b.line) } }),
 		).open();
 	}

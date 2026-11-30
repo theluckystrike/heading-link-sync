@@ -56,6 +56,46 @@
 	margin-left: var(--size-4-2);
 }
 
+.hls-pro-card {
+	margin-top: var(--size-4-2);
+	padding: var(--size-2-2) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.hls-pro-link {
+	font-weight: var(--font-semibold);
+}
+
+.hls-broken-item {
+	border-bottom: 1px solid var(--background-modifier-border);
+	padding-bottom: var(--size-2-1);
+}
+
+.hls-fix-preview {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2);
+	margin: var(--size-2-1) 0 var(--size-2-1) var(--size-4-4);
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	font-size: var(--font-ui-smaller);
+}
+
+.hls-fix-preview.is-hidden {
+	display: none;
+}
+
+.hls-fix-preview-label {
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+}
+
 .hls-reference-cell {
 	padding: 0 var(--size-2-2);
 	color: var(--text-accent);

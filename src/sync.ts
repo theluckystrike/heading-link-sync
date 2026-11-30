@@ -248,17 +248,50 @@ export function findBroken(app: App, excluded: readonly string[]): BrokenLink[] 
 	return out;
 }
 
-/** Rewrites one broken link to its suggested subpath. Returns false when the link is no longer in the note. */
-export async function fixBroken(app: App, b: BrokenLink): Promise<boolean> {
-	if (!b.fix) return false;
+/** Pure before/after link preview for one broken heading or block link fix. */
+export function brokenFixPreview(b: Pick<BrokenLink, 'original' | 'path' | 'subpath' | 'fix'>): { from: string; to: string } {
+	if (!b.fix) return { from: b.original, to: b.original };
+	const hit = findLinks(b.original).find((l) => l.subpath === b.subpath) ?? findLinks(b.original)[0];
+	if (!hit) {
+		const toSub = `#${b.fix.join('#')}`;
+		const idx = b.original.indexOf(b.subpath);
+		return idx >= 0
+			? { from: b.original, to: b.original.slice(0, idx) + toSub + b.original.slice(idx + b.subpath.length) }
+			: { from: b.original, to: toSub };
+	}
+	const toSub = `#${b.fix.map((p) => encodePart(p, hit.style)).join('#')}`;
+	return {
+		from: b.original,
+		to: b.original.slice(0, hit.subStart) + toSub + b.original.slice(hit.subEnd),
+	};
+}
+
+/** Rewrites one broken link to its suggested subpath and returns an undo record, or null if not found. */
+export async function fixBrokenWithUndo(app: App, b: BrokenLink): Promise<AppliedFile | null> {
+	if (!b.fix) return null;
 	const fix = b.fix;
-	let ok = false;
+	let applied: AppliedFile | null = null;
 	await app.vault.process(b.source, (data) => {
 		const hit = findLinks(data).find((l) => (b.frontmatter ? l.frontmatter : l.line === b.line) && l.subpath === b.subpath && l.path === b.path);
 		if (!hit) return data;
-		ok = true;
 		const to = `#${fix.map((p) => encodePart(p, hit.style)).join('#')}`;
-		return data.slice(0, hit.subStart) + to + data.slice(hit.subEnd);
+		const edit: Edit = {
+			start: hit.subStart,
+			end: hit.subEnd,
+			from: data.slice(hit.subStart, hit.subEnd),
+			to,
+			line: hit.line,
+			kind: hit.kind,
+			reason: 'renamed',
+		};
+		const written = applyEdits(data, [edit]);
+		applied = { path: b.source.path, edits: [edit], undo: undoRecord(written, [edit]) };
+		return written;
 	});
-	return ok;
+	return applied;
+}
+
+/** Rewrites one broken link to its suggested subpath. Returns false when the link is no longer in the note. */
+export async function fixBroken(app: App, b: BrokenLink): Promise<boolean> {
+	return (await fixBrokenWithUndo(app, b)) !== null;
 }

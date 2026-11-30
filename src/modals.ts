@@ -1,6 +1,7 @@
 import { Modal, Setting, type App } from 'obsidian';
 import { findLinks, type Edit } from './links';
-import type { BrokenLink, FilePlan } from './sync';
+import { isPro, proGoUrl } from './pro';
+import { brokenFixPreview, type BrokenLink, type FilePlan } from './sync';
 
 /** The most rows that a list shows. */
 export const MAX_ROWS = 500;
@@ -50,6 +51,16 @@ export class AskModal extends Modal {
 					.setCta()
 					.onClick(() => this.decide(true)),
 			);
+		if (!isPro()) {
+			const card = this.contentEl.createDiv({ cls: 'hls-pro-card' });
+			card.createSpan({ text: 'Preview each link change before applying and fix broken heading links in one click. ' });
+			card.createEl('a', {
+				cls: 'hls-pro-link',
+				text: 'Get Pro',
+				href: proGoUrl('ask-modal'),
+				attr: { target: '_blank', rel: 'noopener' },
+			});
+		}
 	}
 
 	private decide(apply: boolean): void {
@@ -193,7 +204,7 @@ export class PreviewModal extends Modal {
 	}
 }
 
-/** Pro report: broken heading and block links with a fix button for each. */
+/** Pro report: broken heading and block links with one-click fix preview and apply. */
 export class BrokenModal extends Modal {
 	constructor(
 		app: App,
@@ -213,37 +224,77 @@ export class BrokenModal extends Modal {
 			return;
 		}
 		this.contentEl.createEl('p', { text: `${plural(this.items.length, 'broken link', 'broken links')}, ${fixable.length} with a suggested fix.` });
-		const buttons: { b: BrokenLink; set: () => void }[] = [];
-		new Setting(this.contentEl).addButton((btn) =>
+		const rows: { b: BrokenLink; box: HTMLInputElement; set: () => void; done: boolean }[] = [];
+		const actions = new Setting(this.contentEl);
+		actions.addButton((btn) =>
+			btn
+				.setButtonText('Apply selected')
+				.setDisabled(fixable.length === 0)
+				.onClick(async () => {
+					btn.setDisabled(true);
+					for (const x of rows) {
+						if (!x.done && x.box.checked && (await this.fix(x.b))) x.set();
+					}
+				}),
+		);
+		actions.addButton((btn) =>
 			btn
 				.setButtonText('Fix all with a suggestion')
 				.setCta()
 				.setDisabled(fixable.length === 0)
 				.onClick(async () => {
 					btn.setDisabled(true);
-					for (const x of buttons) if (await this.fix(x.b)) x.set();
+					for (const x of rows) {
+						if (!x.done && (await this.fix(x.b))) x.set();
+					}
 				}),
 		);
 		const list = this.contentEl.createDiv({ cls: 'hls-list' });
 		for (const b of this.items.slice(0, MAX_ROWS)) {
-			const row = list.createDiv({ cls: 'hls-row' });
+			const itemEl = list.createDiv({ cls: 'hls-broken-item' });
+			const row = itemEl.createDiv({ cls: 'hls-row' });
+			let box: HTMLInputElement | null = null;
+			if (b.fix) {
+				box = row.createEl('input', { type: 'checkbox', attr: { 'aria-label': `Select fix for ${b.original}` } });
+				box.checked = true;
+			}
 			const where = row.createEl('a', { cls: 'hls-file', text: b.frontmatter ? `${b.source.path} (properties)` : `${b.source.path}:${b.line + 1}` });
 			where.addEventListener('click', () => this.reveal(b));
 			row.createEl('code', { cls: 'hls-broken', text: b.original });
-			if (!b.fix) {
+			if (!b.fix || !box) {
 				row.createSpan({ cls: 'hls-none', text: 'No close heading or block ID' });
 				continue;
 			}
+			const preview = brokenFixPreview(b);
 			row.createSpan({ text: '→' });
 			row.createEl('code', { cls: 'hls-to', text: b.fixLabel });
+			const previewBox = itemEl.createDiv({ cls: 'hls-fix-preview is-hidden' });
+			previewBox.createSpan({ cls: 'hls-fix-preview-label', text: 'Fix preview:' });
+			previewBox.createEl('code', { cls: 'hls-from', text: preview.from });
+			previewBox.createSpan({ text: '→' });
+			previewBox.createEl('code', { cls: 'hls-to', text: preview.to });
+			const previewBtn = row.createEl('button', { text: 'Preview', cls: 'hls-preview-toggle' });
+			previewBtn.addEventListener('click', () => {
+				const hidden = previewBox.hasClass('is-hidden');
+				previewBox.toggleClass('is-hidden', !hidden);
+				previewBtn.setText(hidden ? 'Hide preview' : 'Preview');
+			});
 			const btn = row.createEl('button', { text: 'Fix' });
-			const set = () => {
-				btn.disabled = true;
-				btn.setText('Fixed');
+			const entry = {
+				b,
+				box,
+				done: false,
+				set: () => {
+					entry.done = true;
+					box.checked = false;
+					box.disabled = true;
+					btn.disabled = true;
+					btn.setText('Fixed');
+				},
 			};
-			buttons.push({ b, set });
+			rows.push(entry);
 			btn.addEventListener('click', () => {
-				void this.fix(b).then((ok) => (ok ? set() : btn.setText('Not found')));
+				void this.fix(b).then((ok) => (ok ? entry.set() : btn.setText('Not found')));
 			});
 		}
 	}

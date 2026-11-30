@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import HeadingLinkSyncPlugin, { skipText, undoText } from '../src/main';
-import { countText, editPreview, hiddenText, MAX_ROWS, previewModel, PreviewModal, selectedText } from '../src/modals';
-import { bindPro, isPro, onProChange } from '../src/pro';
+import { BrokenModal, countText, editPreview, hiddenText, MAX_ROWS, previewModel, PreviewModal, selectedText } from '../src/modals';
+import { bindPro, isPro, onProChange, proGoUrl } from '../src/pro';
 import { DEFAULT_SETTINGS, excludedList, isExcluded, normalizeSettings } from '../src/settings';
 import { changedLines, snapshotOf } from '../src/watch';
 import { applyEdits, planRewrite, undoRecord, type Edit } from '../src/links';
-import { undoApplied, type FilePlan } from '../src/sync';
+import { brokenFixPreview, undoApplied, type BrokenLink, type FilePlan } from '../src/sync';
 import manifest from '../manifest.json';
 
 describe('HeadingLinkSyncPlugin', () => {
@@ -201,5 +201,92 @@ describe('diffSpan', () => {
 		expect(diffSpan('a [[T#New]] b', 'a [[T#Old]] b')).toEqual({ start: 6, endA: 9, endB: 9 });
 		expect(diffSpan('same', 'same')).toEqual({ start: 4, endA: 4, endB: 4 });
 		expect(diffSpan('ab', 'axb')).toEqual({ start: 1, endA: 1, endB: 2 });
+	});
+});
+
+describe('broken-link fix preview, apply selected, and /pro/go link', () => {
+	it('builds measured /pro/go upgrade URLs for each surface', () => {
+		expect(proGoUrl('broken-report')).toBe('https://notemods.com/pro/go?p=heading-link-sync&s=broken-report');
+		expect(proGoUrl('ask-modal')).toBe('https://notemods.com/pro/go?p=heading-link-sync&s=ask-modal');
+	});
+
+	it('previews exact before and after links for wikilinks and Markdown links', () => {
+		expect(
+			brokenFixPreview({
+				original: '[[Project Plan#Mileston|plan]]',
+				path: 'Project Plan',
+				subpath: '#Mileston',
+				fix: ['Milestones'],
+			}),
+		).toEqual({
+			from: '[[Project Plan#Mileston|plan]]',
+			to: '[[Project Plan#Milestones|plan]]',
+		});
+		expect(
+			brokenFixPreview({
+				original: '[plan](Project%20Plan.md#Old%20Part)',
+				path: 'Project Plan.md',
+				subpath: '#Old Part',
+				fix: ['New Part'],
+			}),
+		).toEqual({
+			from: '[plan](Project%20Plan.md#Old%20Part)',
+			to: '[plan](Project%20Plan.md#New%20Part)',
+		});
+	});
+
+	it('toggles inline fix preview and applies only selected fixes in BrokenModal', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const fixed: string[] = [];
+		const items: BrokenLink[] = [
+			{
+				source: { path: 'a.md' } as never,
+				target: { path: 't.md' } as never,
+				line: 0,
+				frontmatter: false,
+				original: '[[t#Mileston]]',
+				path: 't',
+				subpath: '#Mileston',
+				fix: ['Milestones'],
+				fixLabel: 'Milestones',
+			},
+			{
+				source: { path: 'b.md' } as never,
+				target: { path: 't.md' } as never,
+				line: 1,
+				frontmatter: false,
+				original: '[[t#Budgt]]',
+				path: 't',
+				subpath: '#Budgt',
+				fix: ['Budget'],
+				fixLabel: 'Budget',
+			},
+		];
+		const modal = new BrokenModal(
+			app as never,
+			items,
+			(b) => {
+				fixed.push(b.original);
+				return Promise.resolve(true);
+			},
+			() => undefined,
+		);
+		modal.onOpen();
+		const el = modal.contentEl;
+		const previewBtn = el.querySelector<HTMLButtonElement>('.hls-preview-toggle')!;
+		const previewBox = el.querySelector<HTMLElement>('.hls-fix-preview')!;
+		expect(previewBox.hasClass('is-hidden')).toBe(true);
+		previewBtn.click();
+		expect(previewBox.hasClass('is-hidden')).toBe(false);
+		expect(previewBox.textContent).toContain('[[t#Mileston]]');
+		expect(previewBox.textContent).toContain('[[t#Milestones]]');
+
+		const boxes = [...el.querySelectorAll<HTMLInputElement>('.hls-broken-item input[type=checkbox]')];
+		expect(boxes.length).toBe(2);
+		boxes[1]!.checked = false;
+		const applyBtn = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Apply selected')!;
+		applyBtn.click();
+		await Promise.resolve();
+		expect(fixed).toEqual(['[[t#Mileston]]']);
 	});
 });
