@@ -139,13 +139,16 @@ The links follow the half-typed text, then follow again when you finish. Raise t
 
 It reads the edited note and its linking notes, and writes only the changed part of each link.
 
-### What happens with two headings of the same text?
+## NoteMods Pro
 
-A plain link goes to the first heading. Renaming a second heading updates only nested links to it. If a rename would redirect an old link, the plugin adds the parent heading (such as `[[Note#Part B#Notes]]`), or skips it and notifies you.
+One sponsorship unlocks Pro in this plugin and across the full NoteMods collection. Lock in the $15 lifetime tier on [GitHub Sponsors](https://github.com/sponsors/theluckystrike) before December 31, when the lifetime price moves from $15 to $29.
 
-### What does it leave alone?
+| Plan | Price | Included |
+| --- | --- | --- |
+| Free | $0 | Core features with no account required |
+| NoteMods Pro | $5 monthly or $15 lifetime through Dec 31 ($29 after) | All Pro features in this plugin and every NoteMods plugin |
 
-Links to a heading that does not exist, links with no safe path after the rename, property links when the new text contains a quote mark, and linking notes after the first 5,000.
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
 ## Payment, account and network
 
