@@ -239,7 +239,7 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 
 /** What the undo did, with the names of the notes that it left as they are. */
 export function undoText(restored: number, failed: readonly string[]): string {
-	const done = `Restored links in ${restored} notes.`;
+	const done = `Restored links in ${restored} ${restored === 1 ? 'note' : 'notes'}.`;
 	if (failed.length === 0) return done;
 	const one = failed.length === 1;
 	const more = failed.length > MAX_NAMES ? ` and ${failed.length - MAX_NAMES} more` : '';

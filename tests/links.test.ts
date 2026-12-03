@@ -83,6 +83,9 @@ describe('resolveHeadingPath', () => {
 		expect(pathTo(dup, 3)).toEqual(['B', 'Notes']);
 		expect(pathTo([h('Notes'), h('Notes')], 1)).toBeNull();
 		expect(pathTo([h('?')], 0)).toBeNull();
+		expect(pathTo(dup, -1)).toBeNull();
+		expect(pathTo(dup, 99)).toBeNull();
+		expect(pathTo(dup, Number.NaN)).toBeNull();
 	});
 });
 
@@ -165,6 +168,16 @@ describe('applyEdits and revertEdits', () => {
 	});
 	it('refuses edits that do not match the text', () => {
 		expect(() => applyEdits('other text entirely', plan.edits)).toThrow();
+	});
+	it('refuses out-of-bounds or overlapping edits', () => {
+		const bad = { start: -1, end: 2, from: 'A ', to: 'X', line: 0, kind: 'wikilink' as const, reason: 'renamed' as const };
+		expect(() => applyEdits(text, [bad])).toThrow();
+		const overlapA = { start: 2, end: 8, from: text.slice(2, 8), to: 'X', line: 0, kind: 'wikilink' as const, reason: 'renamed' as const };
+		const overlapB = { start: 5, end: 10, from: text.slice(5, 10), to: 'Y', line: 0, kind: 'wikilink' as const, reason: 'renamed' as const };
+		expect(() => applyEdits(text, [overlapA, overlapB])).toThrow();
+	});
+	it('does not parse a Markdown link across a backslash-newline', () => {
+		expect(findLinks('[t](N.md\\\n#H)')).toEqual([]);
 	});
 });
 
@@ -279,6 +292,7 @@ describe('suggestions for broken links', () => {
 		expect(suggestHeading(['Instalation'], hs)).toBe(0);
 		expect(suggestHeading(['Completely different'], hs)).toBe(-1);
 		expect(suggestHeading(['?'], hs)).toBe(-1);
+		expect(suggestHeading(['Instalation'], hs, Number.NaN)).toBe(0);
 	});
 });
 

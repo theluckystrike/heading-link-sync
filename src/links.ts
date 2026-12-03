@@ -313,8 +313,10 @@ function parseDest(text: string, pos: number): { start: number; raw: string; end
 	let depth = 0;
 	while (i < text.length) {
 		const c = text[i]!;
-		if (c === '\\') i += 2;
-		else if (c === '(') {
+		if (c === '\\') {
+			if (i + 1 >= text.length || text[i + 1] === '\n' || text[i + 1] === '\r') break;
+			i += 2;
+		} else if (c === '(') {
 			depth++;
 			i++;
 		} else if (c === ')') {
@@ -408,6 +410,7 @@ function ancestors(headings: readonly Heading[], i: number): number[] {
 
 /** The shortest heading path that the app resolves to heading i, or null. */
 export function pathTo(after: readonly Heading[], i: number): string[] | null {
+	if (!Number.isInteger(i) || i < 0 || i >= after.length) return null;
 	const chain = [i, ...ancestors(after, i)];
 	for (let n = 1; n <= chain.length; n++) {
 		const path = chain
@@ -493,9 +496,14 @@ export function planRewrite(text: string, opts: PlanOptions): Plan {
 /** Applies edits (positions in the original text). */
 export function applyEdits(text: string, edits: readonly Edit[]): string {
 	let out = text;
+	let lastStart = text.length;
 	for (const e of [...edits].sort((a, b) => b.start - a.start)) {
+		if (!Number.isInteger(e.start) || !Number.isInteger(e.end) || e.start < 0 || e.end < e.start || e.end > lastStart) {
+			throw new Error(`edit at ${e.start} is out of bounds or overlaps`);
+		}
 		if (out.slice(e.start, e.end) !== e.from) throw new Error(`edit at ${e.start} does not match the text`);
 		out = out.slice(0, e.start) + e.to + out.slice(e.end);
+		lastStart = e.start;
 	}
 	return out;
 }
@@ -661,11 +669,12 @@ export function similarity(a: string, b: string): number {
 export function suggestHeading(parts: readonly string[], headings: readonly Heading[], threshold = 0.5): number {
 	const want = headingKey(parts[parts.length - 1] ?? '');
 	if (!want) return -1;
+	const minScore = Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : 0.5;
 	let best = -1;
 	let score = -1;
 	headings.forEach((h, i) => {
 		const s = similarity(want, headingKey(h.text));
-		if (s >= threshold && s > score) {
+		if (s >= minScore && s > score) {
 			best = i;
 			score = s;
 		}

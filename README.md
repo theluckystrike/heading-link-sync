@@ -34,7 +34,7 @@ Undo restores changed links. If a link is no longer certain, Undo leaves that no
 
 <img src="https://raw.githubusercontent.com/theluckystrike/heading-link-sync/HEAD/docs/linked-note.png" alt="A meeting note where an alias link, an embed and a property link now point to the new heading" width="720">
 
-These forms are updated in the free version:
+These forms are updated in the free version.
 
 - `[[Note#Heading]]` and `[[Note#Heading|alias]]`, where the alias stays as it is
 - embeds such as `![[Note#Heading]]`
@@ -106,9 +106,9 @@ The plugin acts on edits that you make in the editor. It ignores sync and git ch
 
 ## Pro
 
-To enable Pro:
+Follow these steps to enable Pro.
 
-1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=heading-link-sync) with $9 a month, or $29 once.
+1. Sponsor theluckystrike on GitHub Sponsors for [$29 once](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=heading-link-sync) or [$9 a month](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring&metadata_source=heading-link-sync).
 2. Open the settings of Heading Link Sync and select "Sign in with GitHub".
 3. Paste the code at github.com/login/device and approve.
 
@@ -148,7 +148,8 @@ One sponsorship activates Pro in this plugin and across every NoteMods plugin. A
 | Free | $0 | Core features with no account required |
 | NoteMods Pro | $29 once (next tier $49, then $79) | All Pro features in this plugin and every NoteMods plugin |
 
-Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/), browse [NoteMods tools](https://notemods.com/tools/), or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
+
 ## Payment, account and network
 
 The core features are free. Pro features need a GitHub Sponsors sponsorship of theluckystrike: $9 a month or more, or $29 once. A total payment of $29 meets the payment requirement for Pro without further payment. Sign-in and the checks below still apply. Your notes stay readable and editable with or without Pro.

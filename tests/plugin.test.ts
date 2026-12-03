@@ -30,7 +30,7 @@ describe('settings', () => {
 		expect(normalizeSettings({ delayMs: 1234.4 }).delayMs).toBe(1234);
 	});
 	it('reads excluded folders and matches whole folder names only', () => {
-		const list = excludedList({ ...DEFAULT_SETTINGS, excludedFolders: ' /Templates/ \n\nArchive/2024\n' });
+		const list = excludedList({ ...DEFAULT_SETTINGS, excludedFolders: ' /Templates/ \r\n\r\nArchive\\2024\\\r\n' });
 		expect(list).toEqual(['Templates', 'Archive/2024']);
 		expect(isExcluded('Templates/Day.md', list)).toBe(true);
 		expect(isExcluded('Templates2/Day.md', list)).toBe(false);
@@ -170,6 +170,7 @@ describe('undo in the vault', () => {
 		expect(await app.vault.read(app.vault.getFileByPath('b.md')!)).toBe(bNow);
 	});
 	it('names the notes that it did not restore', () => {
+		expect(undoText(1, [])).toBe('Restored links in 1 note.');
 		expect(undoText(31, [])).toBe('Restored links in 31 notes.');
 		expect(undoText(30, ['Meetings/a.md'])).toBe('Restored links in 30 notes. 1 note changed too much to restore and was left as it is: Meetings/a.md.');
 		expect(undoText(0, ['1.md', '2.md', '3.md', '4.md', '5.md', '6.md', '7.md'])).toBe('Restored links in 0 notes. 7 notes changed too much to restore and were left as they are: 1.md, 2.md, 3.md, 4.md, 5.md and 2 more.');

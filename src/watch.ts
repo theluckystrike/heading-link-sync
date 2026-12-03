@@ -97,6 +97,8 @@ export class HeadingWatcher {
 	stop(): void {
 		for (const p of this.pending.values()) window.clearTimeout(p.timer);
 		this.pending.clear();
+		this.base.clear();
+		this.lastEdit.clear();
 	}
 
 	hasPending(): boolean {
@@ -129,7 +131,7 @@ export class HeadingWatcher {
 		const prev = this.pending.get(file.path);
 		if (lines === null) {
 			// A heading was added or removed while a rename waited: finish the rename first, then take the new state.
-			if (prev && structural) void this.commit(file.path).then(() => this.base.set(file.path, now));
+			if (prev && structural) void this.commit(file.path).then(() => this.base.set(file.path, now)).catch(() => undefined);
 			else {
 				this.drop(file.path);
 				this.base.set(file.path, now);

@@ -50,8 +50,8 @@ export function normalizeSettings(saved: Partial<HeadingLinkSyncSettings> | null
 /** The excluded folders as clean prefixes without slashes at the ends. */
 export function excludedList(settings: HeadingLinkSyncSettings): string[] {
 	return settings.excludedFolders
-		.split('\n')
-		.map((l) => l.trim().replace(/^\/+|\/+$/g, ''))
+		.split(/\r?\n/)
+		.map((l) => l.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''))
 		.filter((l) => l.length > 0);
 }
 
