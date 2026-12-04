@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
+import { proNoticeKind, renderProValueCard, sponsorsSettingItems } from './license/github-obsidian';
 import { isPro, PRO_UI } from './pro';
 import type HeadingLinkSyncPlugin from './main';
 import { helloSettingItems } from './hello/settings';
@@ -75,6 +75,23 @@ export class HeadingLinkSyncSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'heading-link-sync',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Update Markdown heading links like [text](note.md#heading) automatically',
+							'Update links and embeds to ^block-id anchors when you rename them',
+							'Preview every link change before applying and fix broken heading links in one click',
+						],
+					});
+				},
+			},
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{
 				name: 'Show reference counts',
