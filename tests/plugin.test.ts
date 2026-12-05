@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import HeadingLinkSyncPlugin, { skipText, undoText } from '../src/main';
 import { BrokenModal, countText, editPreview, hiddenText, MAX_ROWS, previewModel, PreviewModal, selectedText } from '../src/modals';
@@ -289,5 +289,34 @@ describe('broken-link fix preview, apply selected, and /pro/go link', () => {
 		applyBtn.click();
 		await Promise.resolve();
 		expect(fixed).toEqual(['[[t#Mileston]]']);
+	});
+
+	it('disables Apply selected when all preview checkboxes are unchecked and confirms with Mod+Enter', () => {
+		const app = App.createConfigured__({ files: { 'a.md': '[[t#Old]]' } });
+		const file = app.vault.getFileByPath('a.md')!;
+		const decided = vi.fn();
+		const plan = {
+			file: file as never,
+			before: '[[t#Old]]',
+			edits: [{ start: 4, end: 7, line: 0, from: 'Old', to: 'New' }],
+			partial: false,
+		};
+		const modal = new PreviewModal(app as never, 'Renamed heading.', [plan], decided);
+		const registerSpy = vi.spyOn(modal.scope, 'register');
+		modal.onOpen();
+		const box = modal.contentEl.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+		const applyBtn = [...modal.contentEl.querySelectorAll('button')].find((b) => b.textContent === 'Apply selected')!;
+		expect(applyBtn.disabled).toBe(false);
+		box.checked = false;
+		box.dispatchEvent(new Event('change'));
+		expect(applyBtn.disabled).toBe(true);
+		box.checked = true;
+		box.dispatchEvent(new Event('change'));
+		expect(applyBtn.disabled).toBe(false);
+		const modEnter = registerSpy.mock.calls.find(([mods, key]) => Array.isArray(mods) && mods.includes('Mod') && key === 'Enter');
+		expect(modEnter).toBeDefined();
+		const handler = modEnter?.[2] as (evt: KeyboardEvent) => unknown;
+		handler({ preventDefault: vi.fn() } as unknown as KeyboardEvent);
+		expect(decided).toHaveBeenCalledTimes(1);
 	});
 });

@@ -41,6 +41,11 @@ export class AskModal extends Modal {
 
 	onOpen(): void {
 		this.setTitle('Update links?');
+		this.scope.register(['Mod'], 'Enter', (evt) => {
+			evt.preventDefault();
+			this.decide(true);
+			return false;
+		});
 		this.contentEl.createEl('p', { text: this.title });
 		this.contentEl.createEl('p', { text: `This changes ${countText(this.plans)}.` });
 		new Setting(this.contentEl)
@@ -149,8 +154,11 @@ export class PreviewModal extends Modal {
 		const list = this.contentEl.createDiv({ cls: 'hls-list' });
 		if (model.hiddenLinks > 0) this.contentEl.createEl('p', { cls: 'hls-more', text: hiddenText(model) });
 		const footer = new Setting(this.contentEl);
+		let applyBtn: HTMLButtonElement | null = null;
+		const selectedCount = (): number => this.chosen.reduce((n, c) => n + c.size, 0);
 		// With a complete list the rows say it all. With hidden changes, the text beside the buttons gives the totals.
 		const showSelected = (): void => {
+			if (applyBtn) applyBtn.disabled = selectedCount() === 0;
 			if (model.hiddenLinks === 0) return;
 			const sizes = this.chosen.map((c) => c.size);
 			footer.setDesc(
@@ -161,6 +169,16 @@ export class PreviewModal extends Modal {
 				),
 			);
 		};
+		const applySelected = (): void => {
+			if (selectedCount() === 0) return;
+			this.decide(this.plans.map((p, i) => ({ ...p, edits: p.edits.filter((e) => this.chosen[i]!.has(e)), partial: this.chosen[i]!.size !== p.edits.length })));
+		};
+		this.scope.register(['Mod'], 'Enter', (evt) => {
+			if (selectedCount() === 0) return false;
+			evt.preventDefault();
+			applySelected();
+			return false;
+		});
 		for (const group of model.shown) {
 			const plan = this.plans[group.plan]!;
 			const chosen = this.chosen[group.plan]!;
@@ -184,12 +202,13 @@ export class PreviewModal extends Modal {
 		showSelected();
 		footer
 			.addButton((b) => b.setButtonText('Skip').onClick(() => this.decide(null)))
-			.addButton((b) =>
-				b
-					.setButtonText('Apply selected')
+			.addButton((b) => {
+				b.setButtonText('Apply selected')
 					.setCta()
-					.onClick(() => this.decide(this.plans.map((p, i) => ({ ...p, edits: p.edits.filter((e) => this.chosen[i]!.has(e)), partial: this.chosen[i]!.size !== p.edits.length })))),
-			);
+					.onClick(() => applySelected());
+				applyBtn = b.buttonEl;
+				applyBtn.disabled = selectedCount() === 0;
+			});
 	}
 
 	private decide(plans: FilePlan[] | null): void {
