@@ -1,9 +1,9 @@
 {
 	"id": "heading-link-sync",
 	"name": "Heading Link Sync",
-	"version": "1.3.12",
+	"version": "1.3.13",
 	"changes": [
-		"Confirm and preview modals now support Cmd+Enter or Ctrl+Enter, the preview modal disables Apply selected when no rows are checked, and the reference modal adds accessible status and button labels."
+		"The broken links dialog now announces live fix progress, updates Apply selected and Fix all button states as checkboxes or rows change, supports Cmd+Enter or Ctrl+Enter, makes file links keyboard-focusable, adds ARIA labels and aria-expanded preview states, and shows a truncation notice above 500 links."
 	],
 	"tip": "Leave a retyped heading or stop typing for 1.5 seconds to update its links.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Heading Link Sync is one of over 100 small plugins that I make. Thank you for using it to keep your links working.",

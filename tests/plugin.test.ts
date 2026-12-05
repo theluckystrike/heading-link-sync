@@ -319,4 +319,104 @@ describe('broken-link fix preview, apply selected, and /pro/go link', () => {
 		handler({ preventDefault: vi.fn() } as unknown as KeyboardEvent);
 		expect(decided).toHaveBeenCalledTimes(1);
 	});
+
+	it('updates BrokenModal live status, ARIA attributes, button disabled states, Mod+Enter, and >500 truncation', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const fixed: string[] = [];
+		const revealed: string[] = [];
+		const makeItem = (i: number): BrokenLink => ({
+			source: { path: `n${i}.md` } as never,
+			target: { path: 't.md' } as never,
+			line: i,
+			frontmatter: i === 0,
+			original: `[[t#Old${i}]]`,
+			path: 't',
+			subpath: `#Old${i}`,
+			fix: [`New${i}`],
+			fixLabel: `New${i}`,
+		});
+
+		const modal = new BrokenModal(
+			app as never,
+			[makeItem(0), makeItem(1)],
+			(b) => {
+				fixed.push(b.original);
+				return Promise.resolve(true);
+			},
+			(b) => revealed.push(b.source.path),
+		);
+		const registerSpy = vi.spyOn(modal.scope, 'register');
+		modal.onOpen();
+		const el = modal.contentEl;
+
+		const status = el.querySelector<HTMLElement>('[role="status"]');
+		expect(status?.getAttribute('aria-live')).toBe('polite');
+		expect(status?.textContent).toBe('2 broken links, 2 with a suggested fix.');
+
+		// File links are keyboard-focusable with href and aria-label.
+		const fileLinks = [...el.querySelectorAll<HTMLAnchorElement>('a.hls-file')];
+		expect(fileLinks[0]?.getAttribute('href')).toBe('#');
+		expect(fileLinks[0]?.getAttribute('aria-label')).toBe('Open n0.md at properties');
+		expect(fileLinks[1]?.getAttribute('aria-label')).toBe('Open n1.md at line 2');
+		fileLinks[0]?.click();
+		expect(revealed).toEqual(['n0.md']);
+
+		// Preview toggle manages aria-expanded and aria-label.
+		const previewBtn = el.querySelector<HTMLButtonElement>('.hls-preview-toggle')!;
+		expect(previewBtn.getAttribute('aria-expanded')).toBe('false');
+		expect(previewBtn.getAttribute('aria-label')).toBe('Preview fix for [[t#Old0]]');
+		previewBtn.click();
+		expect(previewBtn.getAttribute('aria-expanded')).toBe('true');
+
+		// Apply selected disables when all boxes are unchecked and re-enables when checked.
+		const boxes = [...el.querySelectorAll<HTMLInputElement>('.hls-broken-item input[type=checkbox]')];
+		const applyBtn = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Apply selected')!;
+		const fixAllBtn = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Fix all with a suggestion')!;
+		expect(applyBtn.disabled).toBe(false);
+		expect(fixAllBtn.disabled).toBe(false);
+
+		boxes[0]!.checked = false;
+		boxes[0]!.dispatchEvent(new Event('change'));
+		boxes[1]!.checked = false;
+		boxes[1]!.dispatchEvent(new Event('change'));
+		expect(applyBtn.disabled).toBe(true);
+		expect(fixAllBtn.disabled).toBe(false);
+
+		// Re-check first row and trigger Mod+Enter to apply it.
+		boxes[0]!.checked = true;
+		boxes[0]!.dispatchEvent(new Event('change'));
+		expect(applyBtn.disabled).toBe(false);
+		const modEnter = registerSpy.mock.calls.find(([mods, key]) => Array.isArray(mods) && mods.includes('Mod') && key === 'Enter');
+		expect(modEnter).toBeDefined();
+		const handler = modEnter?.[2] as (evt: KeyboardEvent) => unknown;
+		handler({ preventDefault: vi.fn() } as unknown as KeyboardEvent);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(fixed).toEqual(['[[t#Old0]]']);
+		expect(status?.textContent).toBe('1 broken link remaining, 1 with a suggested fix (1 fixed).');
+		expect(applyBtn.disabled).toBe(true);
+		expect(fixAllBtn.disabled).toBe(false);
+
+		// Re-check second row: Apply selected becomes available again.
+		boxes[1]!.checked = true;
+		boxes[1]!.dispatchEvent(new Event('change'));
+		expect(applyBtn.disabled).toBe(false);
+		applyBtn.click();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(fixed).toEqual(['[[t#Old0]]', '[[t#Old1]]']);
+		expect(status?.textContent).toBe('All 2 broken links fixed.');
+		expect(applyBtn.disabled).toBe(true);
+		expect(fixAllBtn.disabled).toBe(true);
+
+		// Truncation notice appears when more than MAX_ROWS broken links exist.
+		const many = Array.from({ length: MAX_ROWS + 3 }, (_, i) => makeItem(i));
+		const bigModal = new BrokenModal(app as never, many, () => Promise.resolve(true), () => undefined);
+		bigModal.onOpen();
+		expect(bigModal.contentEl.querySelector('.hls-more')?.textContent).toBe(
+			'Showing the first 500 broken links. 3 broken links are not shown.',
+		);
+	});
 });

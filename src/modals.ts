@@ -237,48 +237,106 @@ export class BrokenModal extends Modal {
 	onOpen(): void {
 		this.setTitle('Broken heading and block links');
 		this.modalEl.addClass('hls-preview');
-		const fixable = this.items.filter((b) => b.fix);
+		const shownItems = this.items.slice(0, MAX_ROWS);
+		const fixable = shownItems.filter((b) => b.fix);
 		if (this.items.length === 0) {
-			this.contentEl.createEl('p', { text: 'No broken heading or block links found.' });
+			this.contentEl.createEl('p', {
+				text: 'No broken heading or block links found.',
+				attr: { role: 'status', 'aria-live': 'polite' },
+			});
 			return;
 		}
-		this.contentEl.createEl('p', { text: `${plural(this.items.length, 'broken link', 'broken links')}, ${fixable.length} with a suggested fix.` });
+		const statusEl = this.contentEl.createEl('p', {
+			attr: { role: 'status', 'aria-live': 'polite' },
+		});
 		const rows: { b: BrokenLink; box: HTMLInputElement; set: () => void; done: boolean }[] = [];
+		let applyBtn: HTMLButtonElement | null = null;
+		let fixAllBtn: HTMLButtonElement | null = null;
+		let busy = false;
+		const updateStatus = (): void => {
+			const fixedCount = rows.filter((x) => x.done).length;
+			const remaining = this.items.length - fixedCount;
+			const remainingFixable = rows.filter((x) => !x.done).length;
+			const selectedRemaining = rows.filter((x) => !x.done && x.box.checked).length;
+			if (remaining === 0) {
+				statusEl.setText(`All ${plural(this.items.length, 'broken link', 'broken links')} fixed.`);
+			} else if (fixedCount > 0) {
+				statusEl.setText(
+					`${plural(remaining, 'broken link', 'broken links')} remaining, ${remainingFixable} with a suggested fix (${fixedCount} fixed).`,
+				);
+			} else {
+				statusEl.setText(`${plural(this.items.length, 'broken link', 'broken links')}, ${fixable.length} with a suggested fix.`);
+			}
+			if (applyBtn) applyBtn.disabled = busy || selectedRemaining === 0;
+			if (fixAllBtn) fixAllBtn.disabled = busy || remainingFixable === 0;
+		};
+		const applySelected = async (): Promise<void> => {
+			if (busy || !rows.some((x) => !x.done && x.box.checked)) return;
+			busy = true;
+			updateStatus();
+			try {
+				for (const x of rows) {
+					if (!x.done && x.box.checked && (await this.fix(x.b))) x.set();
+				}
+			} finally {
+				busy = false;
+				updateStatus();
+			}
+		};
+		const fixAll = async (): Promise<void> => {
+			if (busy || !rows.some((x) => !x.done)) return;
+			busy = true;
+			updateStatus();
+			try {
+				for (const x of rows) {
+					if (!x.done && (await this.fix(x.b))) x.set();
+				}
+			} finally {
+				busy = false;
+				updateStatus();
+			}
+		};
+		this.scope.register(['Mod'], 'Enter', (evt) => {
+			if (busy || !rows.some((x) => !x.done && x.box.checked)) return false;
+			evt.preventDefault();
+			void applySelected();
+			return false;
+		});
 		const actions = new Setting(this.contentEl);
-		actions.addButton((btn) =>
-			btn
-				.setButtonText('Apply selected')
+		actions.addButton((btn) => {
+			btn.setButtonText('Apply selected')
 				.setDisabled(fixable.length === 0)
-				.onClick(async () => {
-					btn.setDisabled(true);
-					for (const x of rows) {
-						if (!x.done && x.box.checked && (await this.fix(x.b))) x.set();
-					}
-				}),
-		);
-		actions.addButton((btn) =>
-			btn
-				.setButtonText('Fix all with a suggestion')
+				.onClick(() => void applySelected());
+			applyBtn = btn.buttonEl;
+		});
+		actions.addButton((btn) => {
+			btn.setButtonText('Fix all with a suggestion')
 				.setCta()
 				.setDisabled(fixable.length === 0)
-				.onClick(async () => {
-					btn.setDisabled(true);
-					for (const x of rows) {
-						if (!x.done && (await this.fix(x.b))) x.set();
-					}
-				}),
-		);
+				.onClick(() => void fixAll());
+			fixAllBtn = btn.buttonEl;
+		});
 		const list = this.contentEl.createDiv({ cls: 'hls-list' });
-		for (const b of this.items.slice(0, MAX_ROWS)) {
+		for (const b of shownItems) {
 			const itemEl = list.createDiv({ cls: 'hls-broken-item' });
 			const row = itemEl.createDiv({ cls: 'hls-row' });
 			let box: HTMLInputElement | null = null;
 			if (b.fix) {
 				box = row.createEl('input', { type: 'checkbox', attr: { 'aria-label': `Select fix for ${b.original}` } });
 				box.checked = true;
+				box.addEventListener('change', () => updateStatus());
 			}
-			const where = row.createEl('a', { cls: 'hls-file', text: b.frontmatter ? `${b.source.path} (properties)` : `${b.source.path}:${b.line + 1}` });
-			where.addEventListener('click', () => this.reveal(b));
+			const locationLabel = b.frontmatter ? 'properties' : `line ${b.line + 1}`;
+			const where = row.createEl('a', {
+				cls: 'hls-file',
+				href: '#',
+				text: b.frontmatter ? `${b.source.path} (properties)` : `${b.source.path}:${b.line + 1}`,
+				attr: { 'aria-label': `Open ${b.source.path} at ${locationLabel}` },
+			});
+			where.addEventListener('click', (evt) => {
+				evt.preventDefault();
+				this.reveal(b);
+			});
 			row.createEl('code', { cls: 'hls-broken', text: b.original });
 			if (!b.fix || !box) {
 				row.createSpan({ cls: 'hls-none', text: 'No close heading or block ID' });
@@ -292,13 +350,21 @@ export class BrokenModal extends Modal {
 			previewBox.createEl('code', { cls: 'hls-from', text: preview.from });
 			previewBox.createSpan({ text: '→' });
 			previewBox.createEl('code', { cls: 'hls-to', text: preview.to });
-			const previewBtn = row.createEl('button', { text: 'Preview', cls: 'hls-preview-toggle' });
+			const previewBtn = row.createEl('button', {
+				text: 'Preview',
+				cls: 'hls-preview-toggle',
+				attr: { 'aria-expanded': 'false', 'aria-label': `Preview fix for ${b.original}` },
+			});
 			previewBtn.addEventListener('click', () => {
 				const hidden = previewBox.hasClass('is-hidden');
 				previewBox.toggleClass('is-hidden', !hidden);
 				previewBtn.setText(hidden ? 'Hide preview' : 'Preview');
+				previewBtn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
 			});
-			const btn = row.createEl('button', { text: 'Fix' });
+			const btn = row.createEl('button', {
+				text: 'Fix',
+				attr: { 'aria-label': `Fix ${b.original} to ${b.fixLabel}` },
+			});
 			const entry = {
 				b,
 				box,
@@ -309,13 +375,35 @@ export class BrokenModal extends Modal {
 					box.disabled = true;
 					btn.disabled = true;
 					btn.setText('Fixed');
+					updateStatus();
 				},
 			};
 			rows.push(entry);
 			btn.addEventListener('click', () => {
-				void this.fix(b).then((ok) => (ok ? entry.set() : btn.setText('Not found')));
+				if (entry.done || btn.disabled) return;
+				btn.disabled = true;
+				void this.fix(b)
+					.then((ok) => {
+						if (ok) {
+							entry.set();
+						} else {
+							btn.disabled = false;
+							btn.setText('Not found');
+						}
+					})
+					.catch(() => {
+						btn.disabled = false;
+					});
 			});
 		}
+		if (this.items.length > MAX_ROWS) {
+			const hidden = this.items.length - MAX_ROWS;
+			this.contentEl.createEl('p', {
+				cls: 'hls-more',
+				text: `Showing the first ${num(MAX_ROWS)} broken links. ${plural(hidden, 'broken link is', 'broken links are')} not shown.`,
+			});
+		}
+		updateStatus();
 	}
 
 	onClose(): void {
