@@ -108,7 +108,7 @@ The plugin acts on edits that you make in the editor. It ignores sync and git ch
 
 Follow these steps to enable Pro.
 
-1. Sponsor theluckystrike on GitHub Sponsors for [$29 once](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=heading-link-sync) or [$9 a month](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring&metadata_source=heading-link-sync).
+1. Sponsor theluckystrike on GitHub Sponsors for [$29 once (lifetime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690565&frequency=one-time) or [$9/mo monthly (cancel anytime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690564&frequency=recurring).
 2. Open the settings of Heading Link Sync and select "Sign in with GitHub".
 3. Paste the code at github.com/login/device and approve.
 
@@ -141,12 +141,13 @@ It reads the edited note and its linking notes, and writes only the changed part
 
 ## NoteMods Pro
 
-One sponsorship activates Pro in this plugin and across every NoteMods plugin. After 150 licenses sold, the founding tier is closed. The current lifetime price is $29 once on [GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565), before the next tier moves to $49 and then $79.
+One sponsorship activates Pro in this plugin and across every NoteMods plugin. After 150 licenses sold, the founding tier is closed. Pick [$29 once for lifetime Pro](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690565&frequency=one-time) before the next tier moves to $49 and then $79, or start with [$9/mo monthly (cancel anytime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690564&frequency=recurring).
 
 | Plan | Price | Included |
 | --- | --- | --- |
 | Free | $0 | Core features with no account required |
-| NoteMods Pro | $29 once (next tier $49, then $79) | All Pro features in this plugin and every NoteMods plugin |
+| NoteMods Pro lifetime | $29 once (next tier $49, then $79) | All Pro features in this plugin and every NoteMods plugin |
+| NoteMods Pro monthly | $9/mo (cancel anytime) | All Pro features in this plugin and every NoteMods plugin |
 
 Explore the [NoteMods starter vault](https://notemods.com/starter-vault/), browse [NoteMods tools](https://notemods.com/tools/), or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
@@ -199,6 +200,7 @@ Questions, bugs or plugin ideas? Talk to me and other Obsidian users in [Zovo Ch
 | Activation method | None needed | Instant GitHub sign-in with no license keys |
 | Obsidian Starter Vaults | [35 free Starter Vaults](https://notemods.com/starter-vault/) | [35 free Starter Vaults](https://notemods.com/starter-vault/) |
 
-- [Get lifetime Pro ($29 once)](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565)
+- [Get lifetime Pro ($29 once)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690565&frequency=one-time)
+- [Start monthly Pro ($9/mo, cancel anytime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690564&frequency=recurring)
 - [Try 60 free Obsidian browser tools](https://notemods.com/tools/)
 - [Download 35 Obsidian Starter Vaults](https://notemods.com/starter-vault/)
