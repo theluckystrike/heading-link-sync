@@ -52,7 +52,7 @@ A number beside a heading or block ID shows how many links point to it. The coun
 
 Counts refresh after Obsidian indexes edits, renames or deletions. A nested path counts for its last heading, and a plain link to a duplicate heading counts for the first match. Broken subpaths and excluded folders do not count. All counts are free.
 
-Select a count to open its source list (up to 500 links from the current index) and jump to any source note. You can also run "Show links to this heading or block" from the keyboard.
+Select a count to open its source list (up to 500 links from the current index) and jump to any source note. You can also run "Show links to this heading or block" from the keyboard, or run "Toggle reference counts in the editor" to hide or restore the counts without opening Settings.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/heading-link-sync/HEAD/docs/reference-list.png" alt="A list of source notes for a heading reference count" width="720">
 

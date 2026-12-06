@@ -105,6 +105,13 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 				this.openBrokenReport();
 			},
 		});
+		this.addCommand({
+			id: 'toggle-reference-counts',
+			name: 'Toggle reference counts in the editor',
+			callback: () => {
+				void this.toggleReferenceCounts();
+			},
+		});
 	}
 
 	onunload(): void {
@@ -124,6 +131,15 @@ export default class HeadingLinkSyncPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.refreshReferences?.();
+	}
+
+	/** Toggles inline reference count badges beside headings and block IDs. */
+	async toggleReferenceCounts(): Promise<boolean> {
+		this.settings.referenceCounts = !this.settings.referenceCounts;
+		await this.saveSettings();
+		if (this.settingTab?.containerEl.isConnected) this.settingTab.update();
+		new Notice(this.settings.referenceCounts ? 'Reference counts shown.' : 'Reference counts hidden.');
+		return this.settings.referenceCounts;
 	}
 
 	/** Builds the request for one finished heading or block ID edit, or null when there is nothing to do. */

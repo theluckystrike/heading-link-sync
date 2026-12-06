@@ -1,9 +1,9 @@
 {
 	"id": "heading-link-sync",
 	"name": "Heading Link Sync",
-	"version": "1.3.14",
+	"version": "1.4.0",
 	"changes": [
-		"The Pro card in settings now displays both direct GitHub Sponsors options ($29 lifetime one-time and $9/mo monthly, cancel anytime) with accessible labels."
+		"Added the \"Toggle reference counts in the editor\" command so you can show or hide inline heading link counts from the command palette or a hotkey."
 	],
 	"tip": "Leave a retyped heading or stop typing for 1.5 seconds to update its links.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Heading Link Sync is one of over 100 small plugins that I make. Thank you for using it to keep your links working.",
